@@ -3,43 +3,24 @@ networks:
     driver: ${NETWORKS_DRIVER}
 
 volumes:
-  postgres:
-    driver: ${VOLUMES_DRIVER}
-  mongo:
-    driver: ${VOLUMES_DRIVER}
   redis:
     driver: ${VOLUMES_DRIVER}
 
 services:
-  ### PostgreSQL ###########################################
-  postgres:
-    restart: always
-    build:
-      context: ./postgres
-      args:
-        - POSTGRES_VERSION=${POSTGRES_VERSION}
-    volumes:
-      - ${DATA_PATH_HOST}/postgres:/var/lib/postgresql/data
-    ports:
-      - "${POSTGRES_PORT}:5432"
-    environment:
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-    networks:
-      - backend
-
   ### RabbitMQ #############################################
   rabbitmq:
     restart: always
     build: ./rabbitmq
+    cpus: "${RABBITMQ_CPUS:-1.0}"
+    mem_limit: "${RABBITMQ_MEM_LIMIT:-512m}"
+    mem_reservation: "${RABBITMQ_MEM_RESERVATION:-256m}"
     ports:
       - "${RABBITMQ_NODE_HOST_PORT}:5672"
       - "${RABBITMQ_MANAGEMENT_HTTP_HOST_PORT}:15672"
       - "${RABBITMQ_MANAGEMENT_HTTPS_HOST_PORT}:15671"
       - "${RABBITMQ_WEB_STOMP_HOST_PORT}:15674"
     privileged: true
-    hostname: laradock-rabbitmq
+    hostname: rabbitmq
     volumes:
       - ${DATA_PATH_HOST}/rabbitmq:/var/lib/rabbitmq
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
@@ -47,25 +28,13 @@ services:
     networks:
       - backend
 
-  ### MongoDB ##############################################
-  mongo:
-    restart: always
-    build: ./mongo
-    ports:
-      - "${MONGODB_PORT}:27017"
-    environment:
-      - MONGO_INITDB_ROOT_USERNAME=${MONGO_USERNAME}
-      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_PASSWORD}
-    volumes:
-      - ${DATA_PATH_HOST}/mongo:/data/db
-      - ${DATA_PATH_HOST}/mongo_config:/data/configdb
-    networks:
-      - backend
-
   ### Redis ################################################
   redis:
-    restart: always
+    restart: unless-stopped
     build: ./redis
+    cpus: "${REDIS_CPUS:-0.50}"
+    mem_limit: "${REDIS_MEM_LIMIT:-256m}"
+    mem_reservation: "${REDIS_MEM_RESERVATION:-128m}"
     volumes:
       - ${DATA_PATH_HOST}/redis:/data
     command: --requirepass ${REDIS_PASSWORD}
