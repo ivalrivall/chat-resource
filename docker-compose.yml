@@ -1,6 +1,7 @@
 networks:
   backend:
     driver: ${NETWORKS_DRIVER}
+    name: ${BACKEND_SHARED_NETWORK:-chat_resource_backend}
 
 volumes:
   redis:
